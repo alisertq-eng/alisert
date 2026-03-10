@@ -1,1 +1,1332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruckGate Pro — Tır Geçiş Otomasyonu</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF6B00;
+    --orange-bright: #FF8C2A;
+    --orange-dim: #C45200;
+    --orange-glow: rgba(255, 107, 0, 0.15);
+    --black: #0A0A0A;
+    --dark: #111111;
+    --dark2: #181818;
+    --dark3: #222222;
+    --gray: #3A3A3A;
+    --gray-light: #888888;
+    --white: #F5F0EB;
+    --white-dim: rgba(245, 240, 235, 0.7);
+  }
 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 60px;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.95) 0%, transparent 100%);
+    backdrop-filter: blur(4px);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--orange);
+    text-decoration: none;
+  }
+
+  .logo span { color: var(--white); }
+
+  nav ul {
+    display: flex;
+    list-style: none;
+    gap: 36px;
+  }
+
+  nav ul a {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  nav ul a:hover { color: var(--orange); }
+
+  .nav-cta {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--black) !important;
+    background: var(--orange);
+    padding: 10px 24px;
+    text-decoration: none;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: background 0.2s;
+  }
+
+  .nav-cta:hover { background: var(--orange-bright) !important; color: var(--black) !important; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 120px 60px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 70% at 80% 50%, rgba(255,107,0,0.08) 0%, transparent 60%),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 79px,
+        rgba(255,107,0,0.03) 79px,
+        rgba(255,107,0,0.03) 80px
+      );
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,107,0,0.1);
+    border: 1px solid rgba(255,107,0,0.3);
+    padding: 6px 16px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 28px;
+    width: fit-content;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--orange);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(1.3); }
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 8vw, 110px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+
+  .hero h1 .highlight {
+    color: var(--orange);
+    -webkit-text-stroke: 0px;
+    display: block;
+  }
+
+  .hero h1 .outline {
+    -webkit-text-stroke: 1.5px rgba(245,240,235,0.3);
+    color: transparent;
+    display: block;
+  }
+
+  .hero-sub {
+    font-size: 17px;
+    font-weight: 300;
+    color: var(--white-dim);
+    line-height: 1.7;
+    max-width: 420px;
+    margin: 28px 0 44px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .btn-primary {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--black);
+    background: var(--orange);
+    padding: 16px 36px;
+    text-decoration: none;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%) skewX(-20deg);
+    transition: transform 0.4s;
+  }
+
+  .btn-primary:hover::after { transform: translateX(100%) skewX(-20deg); }
+  .btn-primary:hover { background: var(--orange-bright); }
+
+  .btn-ghost {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: color 0.2s;
+  }
+
+  .btn-ghost:hover { color: var(--white); }
+
+  .btn-ghost svg { transition: transform 0.2s; }
+  .btn-ghost:hover svg { transform: translateX(4px); }
+
+  /* HERO RIGHT — GATE VISUALIZATION */
+  .hero-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+  }
+
+  .gate-diagram {
+    width: 360px;
+    height: 360px;
+    position: relative;
+  }
+
+  .gate-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255,107,0,0.15);
+    animation: ringExpand 3s ease-out infinite;
+  }
+
+  .gate-ring:nth-child(1) { width: 100%; height: 100%; top: 0; left: 0; animation-delay: 0s; }
+  .gate-ring:nth-child(2) { width: 75%; height: 75%; top: 12.5%; left: 12.5%; animation-delay: 0.5s; }
+  .gate-ring:nth-child(3) { width: 50%; height: 50%; top: 25%; left: 25%; animation-delay: 1s; }
+
+  @keyframes ringExpand {
+    0% { opacity: 0.5; transform: scale(0.95); }
+    50% { opacity: 1; }
+    100% { opacity: 0.5; transform: scale(1.02); }
+  }
+
+  .gate-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 160px;
+    height: 160px;
+    background: linear-gradient(135deg, var(--dark2) 0%, var(--dark3) 100%);
+    border: 2px solid var(--orange);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(20px 0%, 100% 0%, calc(100% - 20px) 100%, 0% 100%);
+    box-shadow: 0 0 40px rgba(255,107,0,0.2), inset 0 0 40px rgba(255,107,0,0.05);
+  }
+
+  .gate-icon {
+    font-size: 48px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 0 12px rgba(255,107,0,0.6));
+    animation: iconFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes iconFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .gate-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--orange);
+    text-transform: uppercase;
+  }
+
+  /* Floating stats */
+  .hero-stat {
+    position: absolute;
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    border-left: 3px solid var(--orange);
+    padding: 12px 18px;
+    min-width: 130px;
+  }
+
+  .hero-stat:nth-child(5) { top: 20px; right: -20px; animation: floatStat 4s ease-in-out infinite; }
+  .hero-stat:nth-child(6) { bottom: 30px; left: -30px; animation: floatStat 4s ease-in-out infinite 1s; }
+
+  @keyframes floatStat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--orange);
+    letter-spacing: 2px;
+  }
+
+  .stat-text {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    margin-top: 2px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--orange), transparent);
+    margin: 0 60px;
+    opacity: 0.4;
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--dark2);
+    border-top: 1px solid var(--gray);
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .stats-bar-item {
+    padding: 36px 48px;
+    border-right: 1px solid var(--gray);
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+
+  .stats-bar-item:hover { background: var(--dark3); }
+
+  .stats-bar-item::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 0; height: 3px;
+    background: var(--orange);
+    transition: width 0.4s;
+  }
+
+  .stats-bar-item:hover::before { width: 100%; }
+
+  .stats-bar-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--orange);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .stats-bar-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    margin-top: 6px;
+  }
+
+  /* SECTIONS */
+  section { padding: 100px 60px; }
+
+  .section-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-tag::before {
+    content: '';
+    width: 32px; height: 2px;
+    background: var(--orange);
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 5vw, 68px);
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 20px;
+  }
+
+  /* PROJECTS SECTION */
+  .projects { background: var(--dark); }
+
+  .projects-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 60px;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .project-card {
+    background: var(--dark2);
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-top: 2px solid transparent;
+  }
+
+  .project-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at top left, rgba(255,107,0,0.06), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .project-card:hover {
+    border-top-color: var(--orange);
+    transform: translateY(-2px);
+  }
+
+  .project-card:hover::before { opacity: 1; }
+
+  .project-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 80px;
+    color: rgba(255,107,0,0.06);
+    line-height: 1;
+    position: absolute;
+    top: -10px; right: 16px;
+    letter-spacing: 0;
+    transition: color 0.3s;
+  }
+
+  .project-card:hover .project-num { color: rgba(255,107,0,0.12); }
+
+  .project-icon-wrap {
+    width: 52px; height: 52px;
+    background: var(--dark3);
+    border: 1px solid var(--gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 20px;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .project-card:hover .project-icon-wrap {
+    border-color: var(--orange);
+    background: rgba(255,107,0,0.1);
+  }
+
+  .project-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    background: rgba(255,107,0,0.1);
+    padding: 3px 10px;
+    display: inline-block;
+    margin-bottom: 14px;
+  }
+
+  .project-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  .project-desc {
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--white-dim);
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+
+  .project-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 20px;
+    border-top: 1px solid var(--gray);
+  }
+
+  .project-status {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .status-active { color: #4AE54A; }
+  .status-dev { color: var(--orange); }
+  .status-pilot { color: #4A9EE5; }
+
+  .project-arrow {
+    width: 32px; height: 32px;
+    border: 1px solid var(--gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-light);
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+
+  .project-card:hover .project-arrow {
+    border-color: var(--orange);
+    color: var(--orange);
+    background: rgba(255,107,0,0.1);
+  }
+
+  /* FEATURES */
+  .features {
+    background: var(--black);
+    position: relative;
+  }
+
+  .features::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,107,0,0.4), transparent);
+  }
+
+  .features-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    margin-top: 60px;
+  }
+
+  .feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .feature-item {
+    display: flex;
+    gap: 20px;
+    padding: 24px;
+    background: var(--dark2);
+    border-left: 3px solid transparent;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .feature-item:hover, .feature-item.active {
+    border-left-color: var(--orange);
+    background: var(--dark3);
+  }
+
+  .feature-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--orange);
+    min-width: 36px;
+    opacity: 0.6;
+  }
+
+  .feature-item:hover .feature-num, .feature-item.active .feature-num { opacity: 1; }
+
+  .feature-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--white-dim);
+    margin-bottom: 6px;
+    transition: color 0.2s;
+  }
+
+  .feature-item:hover .feature-name, .feature-item.active .feature-name { color: var(--white); }
+
+  .feature-desc {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--gray-light);
+    line-height: 1.6;
+  }
+
+  /* DIAGRAM PANEL */
+  .diagram-panel {
+    background: var(--dark2);
+    border: 1px solid var(--gray);
+    padding: 40px;
+    position: relative;
+    height: 440px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .diagram-panel::before {
+    content: 'SISTEM MİMARİSİ';
+    position: absolute;
+    top: 20px; left: 28px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--orange);
+    opacity: 0.7;
+  }
+
+  .diagram-panel::after {
+    content: '';
+    position: absolute;
+    top: 15px; right: 20px;
+    width: 8px; height: 8px;
+    background: var(--orange);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .arch-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .arch-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .arch-box {
+    background: var(--dark3);
+    border: 1px solid var(--gray);
+    padding: 10px 16px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-align: center;
+    min-width: 100px;
+    position: relative;
+    transition: all 0.3s;
+  }
+
+  .arch-box.orange {
+    border-color: var(--orange);
+    color: var(--orange);
+    background: rgba(255,107,0,0.08);
+  }
+
+  .arch-box.orange::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,107,0,0.05), transparent);
+  }
+
+  .arch-arrow {
+    color: var(--orange);
+    font-size: 18px;
+    opacity: 0.6;
+  }
+
+  .arch-connector {
+    width: 2px; height: 20px;
+    background: linear-gradient(to bottom, var(--orange), transparent);
+    margin: 0 auto;
+    opacity: 0.4;
+  }
+
+  /* TECH STACK */
+  .tech { background: var(--dark2); }
+
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    margin-top: 50px;
+  }
+
+  .tech-item {
+    background: var(--dark);
+    padding: 28px;
+    text-align: center;
+    border-top: 2px solid transparent;
+    transition: all 0.3s;
+  }
+
+  .tech-item:hover {
+    border-top-color: var(--orange);
+    background: var(--dark3);
+  }
+
+  .tech-emoji {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 12px;
+    filter: grayscale(0.6);
+    transition: filter 0.3s;
+  }
+
+  .tech-item:hover .tech-emoji { filter: grayscale(0); }
+
+  .tech-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--white-dim);
+    margin-bottom: 6px;
+  }
+
+  .tech-role {
+    font-size: 12px;
+    color: var(--gray-light);
+  }
+
+  /* TIMELINE */
+  .timeline { background: var(--black); }
+
+  .timeline-track {
+    position: relative;
+    margin-top: 60px;
+    padding-left: 60px;
+  }
+
+  .timeline-track::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px; bottom: 8px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--orange), rgba(255,107,0,0.1));
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-bottom: 50px;
+    padding-left: 40px;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -68px; top: 4px;
+    width: 14px; height: 14px;
+    background: var(--dark);
+    border: 2px solid var(--orange);
+    border-radius: 50%;
+    transition: background 0.3s;
+  }
+
+  .timeline-item:hover::before { background: var(--orange); }
+
+  .timeline-item::after {
+    content: '';
+    position: absolute;
+    left: -54px; top: 10px;
+    width: 30px; height: 2px;
+    background: linear-gradient(to right, transparent, var(--gray));
+  }
+
+  .timeline-phase {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 8px;
+  }
+
+  .timeline-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--white);
+    margin-bottom: 10px;
+  }
+
+  .timeline-text {
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--white-dim);
+    line-height: 1.7;
+    max-width: 560px;
+  }
+
+  /* CTA */
+  .cta {
+    background: linear-gradient(135deg, var(--dark2) 0%, var(--dark) 100%);
+    text-align: center;
+    padding: 120px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,107,0,0.06), transparent 70%);
+  }
+
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 90px);
+    letter-spacing: 4px;
+    color: var(--white);
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .cta-title span { color: var(--orange); }
+
+  .cta-sub {
+    font-size: 16px;
+    font-weight: 300;
+    color: var(--white-dim);
+    max-width: 480px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  .cta-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark2);
+    border-top: 1px solid var(--gray);
+    padding: 40px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--orange);
+  }
+
+  .footer-logo span { color: var(--gray-light); }
+
+  .footer-copy {
+    font-size: 12px;
+    color: var(--gray-light);
+    letter-spacing: 1px;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+  }
+
+  .footer-links a {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray-light);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--orange); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--orange-dim); }
+
+  /* ANIMATIONS */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">TRUCK<span>GATE</span></a>
+  <ul>
+    <li><a href="#projeler">Projeler</a></li>
+    <li><a href="#ozellikler">Özellikler</a></li>
+    <li><a href="#teknoloji">Teknoloji</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+  <a href="#iletisim" class="nav-cta">Demo Talep Et</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">Akıllı Geçiş Sistemi • v2.4.0</div>
+    <h1>
+      <span>TIR GEÇİŞ</span>
+      <span class="highlight">OTOMASYONU</span>
+      <span class="outline">SİSTEMİ</span>
+    </h1>
+    <p class="hero-sub">
+      Yapay zeka destekli plaka tanıma, ağırlık kontrolü ve otomatik bariyer yönetimiyle lojistik operasyonlarınızı dijitalleştirin.
+    </p>
+    <div class="hero-actions">
+      <a href="#projeler" class="btn-primary">Projeleri İncele</a>
+      <a href="#ozellikler" class="btn-ghost">
+        Nasıl Çalışır
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="gate-diagram">
+      <div class="gate-ring"></div>
+      <div class="gate-ring"></div>
+      <div class="gate-ring"></div>
+      <div class="gate-center">
+        <div class="gate-icon">🚛</div>
+        <div class="gate-label">GATE PRO</div>
+      </div>
+      <div class="hero-stat">
+        <div class="stat-num">99.7%</div>
+        <div class="stat-text">Tanıma Oranı</div>
+      </div>
+      <div class="hero-stat">
+        <div class="stat-num">&lt;2s</div>
+        <div class="stat-text">Geçiş Süresi</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stats-bar-item fade-up">
+    <div class="stats-bar-num">1.2M+</div>
+    <div class="stats-bar-label">İşlenen Araç / Yıl</div>
+  </div>
+  <div class="stats-bar-item fade-up">
+    <div class="stats-bar-num">47</div>
+    <div class="stats-bar-label">Aktif Tesis</div>
+  </div>
+  <div class="stats-bar-item fade-up">
+    <div class="stats-bar-num">%85</div>
+    <div class="stats-bar-label">Maliyet Azaltımı</div>
+  </div>
+  <div class="stats-bar-item fade-up">
+    <div class="stats-bar-num">7/24</div>
+    <div class="stats-bar-label">Kesintisiz Çalışma</div>
+  </div>
+</div>
+
+<!-- PROJECTS -->
+<section class="projects" id="projeler">
+  <div class="projects-header fade-up">
+    <div>
+      <div class="section-tag">Alt Projeler</div>
+      <h2 class="section-title">MODÜLER<br>YAPI</h2>
+    </div>
+    <p style="max-width:360px; font-size:14px; font-weight:300; color:var(--white-dim); line-height:1.7;">
+      TruckGate Pro, birbirine entegre çalışan bağımsız modüllerden oluşur. Her modül ayrı geliştirilebilir, test edilebilir ve dağıtılabilir.
+    </p>
+  </div>
+
+  <div class="projects-grid">
+
+    <div class="project-card fade-up">
+      <div class="project-num">01</div>
+      <div class="project-icon-wrap">📷</div>
+      <span class="project-tag">Yapay Zeka</span>
+      <div class="project-title">PLAKA TANIMA MOTORU</div>
+      <p class="project-desc">Gerçek zamanlı kamera akışı üzerinde derin öğrenme tabanlı OCR ile araç plakalarını milisaniyeler içinde tespit eder ve veritabanıyla eşleştirir. Gece, yağmur ve hız koşullarında %99.7 doğruluk.</p>
+      <div class="project-meta">
+        <span class="project-status status-active">● Aktif</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="project-card fade-up">
+      <div class="project-num">02</div>
+      <div class="project-icon-wrap">⚖️</div>
+      <span class="project-tag">Donanım</span>
+      <div class="project-title">AĞIRLIK & BOYUT KONTROL</div>
+      <p class="project-desc">Zemine gömülü piezoelektrik sensörler ile araç geçerken anlık ağırlık ölçümü yapar. Yük dağılımı analizi, dingil ağırlığı hesabı ve yasal limit aşımı tespiti otomatik gerçekleşir.</p>
+      <div class="project-meta">
+        <span class="project-status status-active">● Aktif</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="project-card fade-up">
+      <div class="project-num">03</div>
+      <div class="project-icon-wrap">🔐</div>
+      <span class="project-tag">Güvenlik</span>
+      <div class="project-title">RFID / QR GEÇİŞ KİMLİĞİ</div>
+      <p class="project-desc">Sürücü kartı veya araç transponder okuma ile iki faktörlü kimlik doğrulama. Plaka + RFID eşleşmesi sağlanmadan bariyer açılmaz. Yetkisiz araç girişleri anlık alarm üretir.</p>
+      <div class="project-meta">
+        <span class="project-status status-active">● Aktif</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="project-card fade-up">
+      <div class="project-num">04</div>
+      <div class="project-icon-wrap">📊</div>
+      <span class="project-tag">Analitik</span>
+      <div class="project-title">CANLI İZLEME PANELİ</div>
+      <p class="project-desc">Tüm geçiş noktalarını tek ekranda anlık izleyin. Araç yoğunluğu ısı haritaları, bekleme süresi istatistikleri, anormal geçiş tespiti ve özelleştirilebilir KPI raporları ile operasyonu şeffaflaştırın.</p>
+      <div class="project-meta">
+        <span class="project-status status-dev">● Geliştirmede</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="project-card fade-up">
+      <div class="project-num">05</div>
+      <div class="project-icon-wrap">🔗</div>
+      <span class="project-tag">Entegrasyon</span>
+      <div class="project-title">ERP / TMS KÖPRÜSÜ</div>
+      <p class="project-desc">SAP, Oracle ve Microsoft Dynamics ile REST API entegrasyonu. Sevkiyat emirleri, teslimat onayları ve fatura kesimi doğrudan geçiş sistemine bağlanır. Manuel veri girişi tamamen ortadan kalkar.</p>
+      <div class="project-meta">
+        <span class="project-status status-active">● Aktif</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+    <div class="project-card fade-up">
+      <div class="project-num">06</div>
+      <div class="project-icon-wrap">🤖</div>
+      <span class="project-tag">Tahminsel</span>
+      <div class="project-title">AKILLI KAPASITE PLANLAMA</div>
+      <p class="project-desc">Geçmiş geçiş verilerini makine öğrenmesi ile analiz ederek araç yoğunluğunu önceden tahmin eder. Vardiya planlaması optimizasyonu ve trafik yönlendirme önerileri ile kuyrukları önleyin.</p>
+      <div class="project-meta">
+        <span class="project-status status-pilot">● Pilot</span>
+        <div class="project-arrow">→</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="ozellikler">
+  <div class="section-tag fade-up">Temel Özellikler</div>
+  <h2 class="section-title fade-up">NASIL<br>ÇALIŞIR?</h2>
+
+  <div class="features-layout">
+    <div class="feature-list">
+      <div class="feature-item active fade-up">
+        <div class="feature-num">01</div>
+        <div>
+          <div class="feature-name">Araç Yaklaşımı Algılama</div>
+          <p class="feature-desc">Kızılötesi ve radar sensörleri aracın 50 metre mesafeden yaklaştığını tespit eder. Sistem otomatik olarak aktif moda geçer ve kameraları yönlendirir.</p>
+        </div>
+      </div>
+      <div class="feature-item fade-up">
+        <div class="feature-num">02</div>
+        <div>
+          <div class="feature-name">Plaka & Kimlik Doğrulama</div>
+          <p class="feature-desc">Yapay zeka modeli plakayı okur, RFID taraması yapılır. Her iki bilgi merkezi veritabanıyla 200ms içinde karşılaştırılır.</p>
+        </div>
+      </div>
+      <div class="feature-item fade-up">
+        <div class="feature-num">03</div>
+        <div>
+          <div class="feature-name">Ağırlık & Denetim Kontrolü</div>
+          <p class="feature-desc">Araç tartı platformu üzerinden geçerken dingil ağırlıkları anlık ölçülür. Limit aşımında bariyer açılmaz ve operatöre uyarı gider.</p>
+        </div>
+      </div>
+      <div class="feature-item fade-up">
+        <div class="feature-num">04</div>
+        <div>
+          <div class="feature-name">Otomatik Bariyer & Kayıt</div>
+          <p class="feature-desc">Tüm kontroller geçildikten sonra bariyer otomatik açılır. Geçiş zamanı, araç bilgileri ve sensör verileri anlık olarak sisteme kaydedilir.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagram-panel fade-up">
+      <div class="arch-flow">
+        <div class="arch-row">
+          <div class="arch-box orange">🚛 ARAÇ GELİYOR</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row" style="gap:4px;">
+          <div class="arch-box" style="font-size:11px; min-width:80px;">📷 Kamera</div>
+          <span class="arch-arrow">+</span>
+          <div class="arch-box" style="font-size:11px; min-width:80px;">📡 RFID</div>
+          <span class="arch-arrow">+</span>
+          <div class="arch-box" style="font-size:11px; min-width:80px;">⚖️ Tartı</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row">
+          <div class="arch-box orange" style="min-width:200px;">🧠 AI DOĞRULAMA MOTORU</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row" style="gap:16px;">
+          <div class="arch-box" style="border-color:#4AE54A; color:#4AE54A; font-size:12px;">✓ ONAYLI</div>
+          <div class="arch-box" style="border-color:#E54A4A; color:#E54A4A; font-size:12px;">✗ REDDEDİLDİ</div>
+        </div>
+        <div class="arch-connector"></div>
+        <div class="arch-row" style="gap:4px;">
+          <div class="arch-box" style="font-size:11px; min-width:80px;">🚧 Bariyer</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box" style="font-size:11px; min-width:80px;">💾 Kayıt</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box" style="font-size:11px; min-width:80px;">📊 Panel</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH -->
+<section class="tech" id="teknoloji">
+  <div class="section-tag fade-up">Teknoloji Yığını</div>
+  <h2 class="section-title fade-up">KULLANILAN<br>TEKNOLOJİLER</h2>
+
+  <div class="tech-grid">
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">🐍</span>
+      <div class="tech-name">Python / FastAPI</div>
+      <div class="tech-role">AI Backend & API</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">👁️</span>
+      <div class="tech-name">YOLOv8 + OCR</div>
+      <div class="tech-role">Plaka Tanıma</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">🗄️</span>
+      <div class="tech-name">PostgreSQL</div>
+      <div class="tech-role">Veri Tabanı</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">⚡</span>
+      <div class="tech-name">Redis</div>
+      <div class="tech-role">Gerçek Zamanlı Cache</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">🐳</span>
+      <div class="tech-name">Docker / K8s</div>
+      <div class="tech-role">Konteyner & Orkestrasyon</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">📡</span>
+      <div class="tech-name">MQTT / WebSocket</div>
+      <div class="tech-role">IoT İletişim</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">⚛️</span>
+      <div class="tech-name">React + TypeScript</div>
+      <div class="tech-role">Yönetim Paneli</div>
+    </div>
+    <div class="tech-item fade-up">
+      <span class="tech-emoji">📊</span>
+      <div class="tech-name">Grafana</div>
+      <div class="tech-role">Monitoring & Alerting</div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline" id="roadmap">
+  <div class="section-tag fade-up">Proje Yol Haritası</div>
+  <h2 class="section-title fade-up">GELİŞTİRME<br>SÜRECİ</h2>
+
+  <div class="timeline-track">
+    <div class="timeline-item fade-up">
+      <div class="timeline-phase">Faz 1 — Tamamlandı</div>
+      <div class="timeline-title">Donanım Altyapısı & Kamera Kurulumu</div>
+      <p class="timeline-text">Geçiş noktalarına çok açılı IP kamera sistemi, RFID anten çerçeveleri ve tartı sensörleri kuruldu. Edge computing ünitesi sahaya alındı.</p>
+    </div>
+    <div class="timeline-item fade-up">
+      <div class="timeline-phase">Faz 2 — Tamamlandı</div>
+      <div class="timeline-title">Plaka Tanıma Modeli Eğitimi</div>
+      <p class="timeline-text">Türk plakaları için özelleştirilmiş YOLOv8 modeli 200.000+ görüntü ile eğitildi. Çeşitli hava ve ışık koşullarında %99.7 doğruluk elde edildi.</p>
+    </div>
+    <div class="timeline-item fade-up">
+      <div class="timeline-phase">Faz 3 — Aktif</div>
+      <div class="timeline-title">Canlı İzleme Paneli Geliştirme</div>
+      <p class="timeline-text">React tabanlı yönetim paneli ve mobil uygulama geliştiriliyor. Gerçek zamanlı bildirimler, video akışı ve özelleştirilebilir raporlama modülleri ekleniyor.</p>
+    </div>
+    <div class="timeline-item fade-up">
+      <div class="timeline-phase">Faz 4 — Planlanan</div>
+      <div class="timeline-title">ERP Entegrasyonu & Tahminsel Analitik</div>
+      <p class="timeline-text">SAP ve Oracle bağlantısı tamamlanacak. Makine öğrenmesi ile araç yoğunluğu tahmini ve kapasite optimizasyon modülü devreye alınacak.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="iletisim">
+  <h2 class="cta-title fade-up">HEMEN<br><span>BAŞLAYALIM</span></h2>
+  <p class="cta-sub fade-up">Tesisleriniz için özelleştirilmiş demo ve fiyat teklifi almak üzere bizimle iletişime geçin.</p>
+  <div class="cta-actions fade-up">
+    <a href="#" class="btn-primary">Demo Talep Et</a>
+    <a href="#" class="btn-primary" style="background: transparent; color: var(--orange); border: 1.5px solid var(--orange); clip-path: none; padding: 15px 36px;">Teknik Döküman</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">TRUCK<span>GATE</span></div>
+  <div class="footer-copy">© 2024 TruckGate Pro. Tır Geçiş Otomasyonu Sistemi.</div>
+  <div class="footer-links">
+    <a href="#">GitHub</a>
+    <a href="#">API Docs</a>
+    <a href="#">İletişim</a>
+  </div>
+</footer>
+
+<script>
+  // Intersection Observer for fade-up animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('visible');
+        }, entry.target.dataset.delay || 0);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.fade-up').forEach((el, i) => {
+    el.dataset.delay = (i % 4) * 80;
+    observer.observe(el);
+  });
+
+  // Feature item click
+  document.querySelectorAll('.feature-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.feature-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  // Nav scroll effect
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    if (window.scrollY > 60) {
+      nav.style.background = 'rgba(10,10,10,0.97)';
+    } else {
+      nav.style.background = 'linear-gradient(to bottom, rgba(10,10,10,0.95) 0%, transparent 100%)';
+    }
+  });
+</script>
+</body>
+</html>
